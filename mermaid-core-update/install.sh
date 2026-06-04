@@ -4,8 +4,7 @@
 #
 # Writes to the .app bundle. macOS 13+ may require granting your terminal
 # "App Management" permission in System Settings > Privacy & Security. If
-# direct cp fails, the script falls back to Finder via osascript (which
-# bypasses App Management because Finder is system-level).
+# direct cp fails, the script falls back to Finder via osascript.
 
 set -euo pipefail
 
@@ -14,7 +13,6 @@ SRC_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 if [[ ! -d "$APP_DIR" ]]; then
   echo "ERROR: $APP_DIR not found." >&2
-  echo "Is 印象笔记 installed in /Applications/? Bundle id should be com.yinxiang.Mac." >&2
   exit 1
 fi
 
@@ -25,15 +23,10 @@ for f in mermaid.min.js mermaid-patch.js; do
   fi
 done
 
-# ---------- file-copy helper ----------
-# Try plain cp first. If that fails (macOS App Management protection), fall
-# back to Finder via osascript which still has write permission on /Applications.
 write_to_app() {
   local src="$1" dst_basename
   dst_basename="$(basename "$src")"
-  if cp "$src" "$APP_DIR/$dst_basename" 2>/dev/null; then
-    return 0
-  fi
+  if cp "$src" "$APP_DIR/$dst_basename" 2>/dev/null; then return 0; fi
   echo "    (direct cp blocked by macOS App Management, falling back to Finder)"
   osascript <<APPLE >/dev/null
   tell application "Finder"
@@ -42,11 +35,10 @@ write_to_app() {
 APPLE
 }
 
-# ---------- 1. backup index html files ----------
-echo "==> Backing up index html files (only if no .bak exists)"
-STAGE="$(mktemp -d -t evernote-mermaid-patch)"
+STAGE="$(mktemp -d -t evernote-mermaid-install)"
 trap 'rm -rf "$STAGE"' EXIT
 
+echo "==> Backing up index html files (only if no .bak exists)"
 for f in index.html index_darkmode.html; do
   if [[ -f "$APP_DIR/$f.bak" ]]; then
     echo "    $f.bak already exists, skipping backup"
@@ -57,18 +49,16 @@ for f in index.html index_darkmode.html; do
   fi
 done
 
-# ---------- 2. install mermaid.min.js + mermaid-patch.js ----------
 echo "==> Installing mermaid.min.js (v11) and mermaid-patch.js"
 write_to_app "$SRC_DIR/mermaid.min.js"
 write_to_app "$SRC_DIR/mermaid-patch.js"
 
-# ---------- 3. patch index html files ----------
 echo "==> Patching index.html and index_darkmode.html"
 patch_html() {
   local target="$1" tmpfile="$STAGE/$(basename "$1")"
   cp "$APP_DIR/$target" "$tmpfile"
   if grep -q 'mermaid-patch.js' "$tmpfile"; then
-    echo "    $target already patched, skipping"
+    echo "    $target already has mermaid patch, skipping"
     return
   fi
   /usr/bin/sed -i '' \
@@ -86,7 +76,6 @@ patch_html() {
 patch_html "index.html"
 patch_html "index_darkmode.html"
 
-# ---------- done ----------
 echo
 echo "Done."
 echo "  1. Fully quit 印象笔记 (⌘Q + verify in Activity Monitor)."
