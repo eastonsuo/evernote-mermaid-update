@@ -1,4 +1,4 @@
-# evernote-mermaid-update
+# yinxiang-mac-patches
 
 印象笔记（Evernote 中国版）Mac 客户端的 markdown 渲染补丁集。
 
