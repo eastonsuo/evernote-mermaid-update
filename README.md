@@ -22,8 +22,8 @@
 ## 快速上手
 
 ```bash
-git clone https://github.com/eastonsuo/evernote-mermaid-update.git
-cd evernote-mermaid-update
+git clone https://github.com/eastonsuo/yinxiang-mac-patches.git
+cd yinxiang-mac-patches
 
 # 想装哪个就 cd 进去跑
 cd mermaid-core-update    && ./install.sh && cd ..
